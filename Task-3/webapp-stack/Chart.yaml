@@ -1,0 +1,6 @@
+apiVersion: v2
+name: webapp-stack
+description: Guestbook app (FastAPI) with one MySQL write server and two MySQL read replicas
+type: application
+version: 0.1.0
+appVersion: "task3"

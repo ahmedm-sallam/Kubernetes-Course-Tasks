@@ -1,0 +1,66 @@
+# What dev-user is allowed to do. Applied by the admin (context minikube), not by Helm.
+
+# Role = rights inside ONE namespace (webapp-stack)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: webapp-developer
+  namespace: webapp-stack
+rules:
+  # core objects have apiGroups [""]
+  # secrets are needed because Helm keeps every release in a Secret
+  - apiGroups: [""]
+    resources: [pods, services, configmaps, secrets, persistentvolumeclaims]
+    verbs: ["*"]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: ["*"]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies, ingresses]
+    verbs: ["*"]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods/exec, pods/attach, pods/portforward]
+    verbs: [get, create]
+  - apiGroups: [""]
+    resources: [events, endpoints]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: webapp-developer-binding
+  namespace: webapp-stack
+subjects:
+  - kind: User
+    name: dev-user            # = CN of the certificate
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: webapp-developer
+  apiGroup: rbac.authorization.k8s.io
+---
+# A PV has no namespace, so a Role can't cover it. It needs a ClusterRole.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pv-manager
+rules:
+  - apiGroups: [""]
+    resources: [persistentvolumes]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pv-manager-binding
+subjects:
+  - kind: User
+    name: dev-user
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: pv-manager
+  apiGroup: rbac.authorization.k8s.io

@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-read
+  namespace: {{ .Release.Namespace }}
+  labels: {app: mysql, role: read}
+spec:
+  replicas: {{ .Values.mysql.read.replicaCount }}
+  selector:
+    matchLabels: {app: mysql, role: read}
+  template:
+    metadata:
+      labels: {app: mysql, role: read}
+    spec:
+      containers:
+        - name: mysql
+          image: "{{ .Values.mysql.read.image.repository }}:{{ .Values.mysql.read.image.tag }}"
+          imagePullPolicy: {{ .Values.mysql.read.image.pullPolicy }}
+          ports:
+            - containerPort: 3306
+          env:
+            # Downward API: values that come from the Pod itself
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: MYSQL_ROLE
+              value: "replica"
+            - name: MYSQL_SOURCE_HOST
+              value: "mysql-write"   # Service name of the write server
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: mysql-secret, key: root-password}
+            - name: MYSQL_REPL_USER
+              value: {{ .Values.mysql.auth.replicationUser | quote }}
+            - name: MYSQL_REPL_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: mysql-secret, key: replication-password}
+            # no APP_DB_* here, the replicas copy the database from mysql-write
+          readinessProbe:
+            exec:
+              command: ["mysqladmin", "ping", "-h", "127.0.0.1"]
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["mysqladmin", "ping", "-h", "127.0.0.1"]
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+              # every read Pod gets its own folder: read/<pod-name>
+              subPathExpr: read/$(POD_NAME)
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-read
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector: {app: mysql, role: read}
+  ports:
+    - port: 3306
+      targetPort: 3306
