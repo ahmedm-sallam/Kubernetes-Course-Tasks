@@ -1,0 +1,18 @@
+# Only the app and the MySQL Pods themselves (replication) may open port 3306.
+# Everything else that tries to reach MySQL is blocked.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-allow-app
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: {app: mysql}     # mysql-write and mysql-read
+  policyTypes: [Ingress]
+  ingress:
+    - from:                       # two items = OR
+        - podSelector: {matchLabels: {app: webapp-api}}
+        - podSelector: {matchLabels: {app: mysql}}
+      ports:
+        - protocol: TCP
+          port: 3306

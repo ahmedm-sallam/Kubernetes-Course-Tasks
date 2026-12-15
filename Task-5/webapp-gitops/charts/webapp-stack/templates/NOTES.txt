@@ -1,0 +1,15 @@
+Release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}" (managed by Argo CD, change it through Git).
+
+  webapp-api  : {{ .Values.app.replicaCount }} replicas  ({{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}, readiness {{ .Values.app.readinessPath }})
+  mysql-write : {{ .Values.mysql.write.replicaCount }} replica   ({{ .Values.mysql.write.image.repository }}:{{ .Values.mysql.write.image.tag }})
+  mysql-read  : {{ .Values.mysql.read.replicaCount }} replicas  ({{ .Values.mysql.read.image.repository }}:{{ .Values.mysql.read.image.tag }})
+
+Watch the Pods:
+  kubectl get pods -n {{ .Release.Namespace }} -w
+
+Check the sync status:
+  kubectl get application webapp -n argocd
+
+Open the app (admin context, second terminal):
+  kubectl --context minikube port-forward -n ingress-nginx svc/ingress-nginx-controller 8080:80
+  then go to http://localhost:8080

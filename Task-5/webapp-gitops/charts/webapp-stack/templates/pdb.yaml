@@ -1,0 +1,11 @@
+# keeps at least minAvailable api Pods running during a drain (voluntary disruption only)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: webapp-api
+  namespace: {{ .Release.Namespace }}
+spec:
+  minAvailable: {{ .Values.app.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app: webapp-api
