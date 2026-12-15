@@ -1,0 +1,47 @@
+# Default values for the webapp-stack chart.
+# Change any of them with --set, e.g. --set app.replicaCount=3
+
+app:
+  replicaCount: 2
+  image:
+    repository: webapp-api
+    tag: task5                 # environments/dev/values.yaml can pin an older tag
+    pullPolicy: IfNotPresent   # images are loaded into minikube, not pulled
+  title: "hello in MLOPS MENA COMMUNITY"
+  env: dev
+  readinessPath: /ready        # task5 image has /ready, task3 only has /health
+  pdb:
+    minAvailable: 1            # drain must keep at least 1 api Pod up
+
+mysql:
+  database: webapp
+  port: 3306
+  auth:
+    rootPassword: rootpass123
+    appUser: webapp
+    appPassword: webapp123
+    replicationUser: repl
+    replicationPassword: repl123
+  write:
+    replicaCount: 1
+    image:
+      repository: webapp-mysql
+      tag: task3
+      pullPolicy: IfNotPresent
+  read:
+    replicaCount: 2
+    image:
+      repository: webapp-mysql
+      tag: task3
+      pullPolicy: IfNotPresent
+
+storage:
+  node: minikube-m02          # the PV folder lives on this node
+  hostPath: /data/webapp-mysql
+  pv:
+    size: 2Gi
+  pvc:
+    size: 2Gi
+
+ingress:
+  className: nginx

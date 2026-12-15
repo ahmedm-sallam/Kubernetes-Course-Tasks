@@ -1,0 +1,4 @@
+app:
+  image:
+    tag: task5
+  readinessPath: /ready       # task5 has /ready (checks both MySQL servers)
